@@ -21,6 +21,11 @@ EXTRA_CASES = [
     # Merged from the old SUB-004 row. Same broken setting: entity not linked to a subsidiary.
     # Source: https://support.ramp.com/netsuite-sync-error-bill-has-no-entity-or-subsidiary
     ("Bill has no Entity or Subsidiary", "SUB-001"),
+    # PER-001's example now quotes the general closed-period article. This older wording,
+    # shown for edits to bills that already synced, must still match.
+    # Source: https://support.ramp.com/netsuite-sync-error-the-accounting-period-is-closed-in-your-accounting-provider-please-open-the-period-or-change-the-accounting-date-to-fall-within-an-open-period
+    ("The accounting period is closed in your accounting provider. Please open the period "
+     "or change the accounting date to fall within an open period.", "PER-001"),
 ]
 
 

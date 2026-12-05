@@ -5,8 +5,7 @@ Triage Ramp to NetSuite sync errors in seconds.
 [Live app](TODO-after-deploy) · [4 minute demo](TODO-after-recording)
 
 ## The problem
-<!-- DRAFT: rewrite in your own voice -->
-When a Ramp transaction fails to sync, the customer sees NetSuite's raw error message. The person who sees it, usually someone in AP, often isn't the person who can fix it: that might be a NetSuite admin, a Ramp admin, or the controller. During month-end close, dozens of failures can pile up, and most of them come from a handful of broken settings.
+Ramp syncs card spend, bills, and reimbursements into NetSuite. When a sync fails, NetSuite sends back a raw error, and Ramp shows it one transaction at a time. Ramp's help center explains dozens of these errors, each in its own article. So a controller with 40 failed syncs two days before month-end has to work out which article fits each error and who on the team can fix it. Often many of those failures share one setup problem, but nothing shows that. Accounting sync issues also come up often in Ramp's G2 reviews.
 
 ## What it does
 - **Triage:** any error becomes a cause, an owner, fix steps, and Ramp's help link.

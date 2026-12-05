@@ -15,14 +15,16 @@ TYPES = ["card transaction", "bill", "reimbursement", "bill payment"]
 FIELDNAMES = ["object_id", "object_type", "amount", "vendor", "ramp_entity", "date", "raw_error"]
 
 # (how many, raw error text, values forced for this error)
+# A forced list alternates row by row: the 1st row gets item 1, the 2nd row item 2, and so on.
 # Error text is quoted from the Ramp help article linked in each row of data/catalog.csv.
 TEMPLATES = [
     (25, "Could not determine the correct NetSuite Subsidiary for this bill. "
          "Ensure this entity is associated with a NetSuite subsidiary within "
          "your Ramp Accounting Settings.", {"ramp_entity": "Northwind UK"}),
-    (12, "The accounting period is closed in your accounting provider. "
-         "Please open the period or change the accounting date to fall within "
-         "an open period.", {"date": "2026-10-30"}),
+    (12, "This accounting period is closed in NetSuite. Update the dates or "
+         "open this accounting period and try syncing again.",
+         # Ramp shows this NetSuite message for card transactions and reimbursements.
+         {"date": "2026-10-30", "object_type": ["card transaction", "reimbursement"]}),
     (8, "Please enter value(s) for: Location", {}),
     # 1482 is Gusto's NetSuite internal ID, the same one pre-flight uses in Step 7.
     (6, "We weren't able to sync across the following transaction, as it appears "
@@ -37,7 +39,7 @@ TEMPLATES = [
 
 rows, n = [], 1
 for count, template, forced in TEMPLATES:
-    for _ in range(count):
+    for i in range(count):
         row = {
             "object_id": f"RMP-{n:04d}",
             "object_type": random.choice(TYPES),
@@ -46,7 +48,9 @@ for count, template, forced in TEMPLATES:
             "ramp_entity": random.choice(ENTITIES),
             "date": (date(2026, 11, 1) + timedelta(days=random.randint(0, 19))).isoformat(),
         }
-        row.update(forced)
+        # Forced values go on after every random draw above, so the random sequence,
+        # and with it every other column and row, stays the same.
+        row.update({k: v[i % len(v)] if isinstance(v, list) else v for k, v in forced.items()})
         row["raw_error"] = template.format(**row)
         rows.append(row)
         n += 1
