@@ -8,16 +8,31 @@ from engine.grouping import root_causes
 from engine.preflight import load_northwind, preflight
 from engine.cards import card_text
 
-st.set_page_config(page_title="Sync Doctor", page_icon="🩺", layout="wide")
-st.title("Sync Doctor")
-st.caption("Triage Ramp to NetSuite sync errors. Independent project, not affiliated "
-           "with Ramp. Sample data is synthetic.")
+st.set_page_config(page_title="Sync Doctor", page_icon="🩺", layout="centered")
 
 AI_LIMIT = 25  # AI calls per visitor session
 REQUIRED = {"object_id", "amount", "raw_error"}
 EXPECTED = ["object_id", "object_type", "amount", "vendor", "ramp_entity", "date", "raw_error"]
-OWNER_COLORS = {"Ramp admin": "blue", "NetSuite admin": "orange",
-                "AP team": "green", "Controller": "violet"}
+SAMPLE_PATH = "data/sample_failures.csv"
+OWNER_COLORS = {"Ramp admin": "violet", "NetSuite admin": "orange",
+                "AP team": "green", "Controller": "blue"}
+
+# Errors to try in "Diagnose one error". Rule texts are catalog examples;
+# the AI ones come from docs/ai_validation.md.
+EXAMPLES = {
+    "Subsidiary not mapped": "Could not determine the correct NetSuite Subsidiary for this bill. "
+                             "Ensure this entity is associated with a NetSuite subsidiary within "
+                             "your Ramp Accounting Settings.",
+    "Required field missing": "Please enter value(s) for: Department",
+    "Reworded error (AI suggests)": "Vendor could not be created in NetSuite because another "
+                                    "vendor record already has this name.",
+    "Unknown error": "Discount item was not found",
+}
+
+st.title("Sync Doctor")
+st.markdown("Turns a batch of failed Ramp to NetSuite syncs into a short list of fixes, "
+            "ranked by how many failures each one clears, with the person who owns each fix.")
+st.caption("Independent project, not affiliated with Ramp. Sample data is synthetic.")
 
 
 @st.cache_resource
@@ -78,58 +93,131 @@ def keep_expected(df: pd.DataFrame):
     return df.reindex(columns=EXPECTED, fill_value=""), ignored
 
 
+
+# ---------- Rendering ----------
+
+def owner_md(owner) -> str:
+    if not isinstance(owner, str) or not owner:
+        return ""
+    return f":{OWNER_COLORS.get(owner, 'gray')}[**{owner}**]"
+
+
+def show_ai_note(reasons):
+    # The AI's confidence didn't separate right from wrong in testing
+    # (docs/ai_validation.md), so show its reasoning instead of a score.
+    st.badge("AI suggestion", icon=":material/lightbulb:", color="gray")
+    st.caption("No rule matched, so the AI picked the closest known cause. Check it before acting.")
+    for reason in reasons:
+        st.caption(f"AI's reason: {reason}")
+
+
+def show_fix(row):
+    """The cause, numbered steps (or the fallback line), and the help-article button."""
+    cause, *body = card_text(row)
+    st.write(cause)
+    st.markdown("\n".join(body))
+    st.link_button("Open Ramp's help article", row["ramp_url"], icon=":material/open_in_new:")
+
+
 def fix_card(row, ai_reasons=None):
-    """One fix card. ai_reasons is set only for AI matches, which are suggestions, not answers."""
+    """One diagnosis. ai_reasons is set only for AI matches, which are suggestions, not answers."""
     with st.container(border=True):
         if not isinstance(row.get("cause"), str):
             st.warning("Not sure what this is. Contact Ramp support with the raw error.")
             return
         if ai_reasons is not None:
-            # The AI's confidence didn't separate right from wrong in testing
-            # (docs/ai_validation.md), so show its reasoning instead of a score.
-            st.badge("AI suggestion", icon=":material/lightbulb:", color="gray")
-            st.caption("No rule matched, so the AI picked the closest known cause. "
-                       "Check it before acting.")
-            for reason in ai_reasons:
-                st.caption(f"AI's reason: {reason}")
-        color = OWNER_COLORS.get(row["owner"], "gray")
-        st.markdown(f"{row['category']} · Owner: :{color}[**{row['owner']}**]")
-        cause, *body = card_text(row)
-        st.write(cause)
-        st.markdown("\n".join(body))
-        st.link_button("Open Ramp's help article", row["ramp_url"])
+            show_ai_note(ai_reasons)
+        st.markdown(f"#### {row['category']}")
+        st.markdown(f"Owner: {owner_md(row['owner'])}")
+        show_fix(row)
 
 
-def show_groups(groups, label="Failures", dollars_label="Dollars affected"):
-    c1, c2, c3 = st.columns(3)
-    c1.metric(label, int(groups["failures"].sum()))
-    c2.metric("Root causes", len(groups))
-    c3.metric(dollars_label, f"${groups['dollars'].sum():,.0f}")
+def fix_table(groups):
+    """One row per fix, ranked. Rule-based fixes are numbered; AI suggestions and
+    unrecognized errors are marked instead, and grouping already ranks them last."""
+    rows, rank = [], 0
     for g in groups.to_dict("records"):
-        with st.expander(f"{g['failures']} · {g['headline']}"):
-            fix_card(g, ai_reasons=g["notes"] if g["suggested"] else None)
-            st.caption("Affected: " + ", ".join(g["object_ids"]))
+        if g["catalog_id"] == "UNRECOGNIZED":
+            mark, problem, detail, owner = "?", "Not recognized", "", "Ramp support"
+        else:
+            if not g["suggested"]:
+                rank += 1
+            mark = "AI" if g["suggested"] else str(rank)
+            problem = g["category"] + (" (AI suggestion)" if g["suggested"] else "")
+            detail, owner = g["label"], g["owner"]
+        rows.append({"#": mark, "Problem": problem, "Detail": detail, "Owner": owner,
+                     "Failures": int(g["failures"]), "Dollars": round(float(g["dollars"]))})
+    return pd.DataFrame(rows)
 
 
-tab1, tab2, tab3 = st.tabs(["Diagnose one error", "Batch triage", "Pre-flight"])
+def show_groups(groups, key, preflight_mode=False):
+    """The ranked fix table, then the steps for whichever fix is selected (fix #1 by default)."""
+    word = "Would fail" if preflight_mode else "Failures"
+    event = st.dataframe(
+        fix_table(groups), hide_index=True, width="stretch", key=key,
+        on_select="rerun", selection_mode="single-row",
+        column_config={
+            "#": st.column_config.TextColumn(width=36),
+            "Detail": st.column_config.TextColumn(width=150),
+            "Failures": st.column_config.NumberColumn(word, width=80),
+            "Dollars": st.column_config.NumberColumn(format="localized", width=90),
+        })
+    picked = event.selection.rows[0] if event.selection.rows else 0
+    g = groups.iloc[picked]
+    if not event.selection.rows:
+        st.caption("Showing fix #1. Select another row to see its steps.")
+    unknown = g["catalog_id"] == "UNRECOGNIZED"
+    with st.container(border=True):
+        if unknown:
+            title = "Not recognized"
+        else:
+            title = f"{g['category']}: {g['label']}" if g["label"] else g["category"]
+        st.markdown(f"#### {title}")
+        if unknown:
+            st.warning("Not sure what this is. Contact Ramp support with the raw error.")
+        else:
+            if g["suggested"]:
+                show_ai_note(g["notes"])
+            verb = "would fail" if preflight_mode else "failed"
+            st.markdown(f"Owner: {owner_md(g['owner'])} · "
+                        f"{int(g['failures'])} {verb} (${g['dollars']:,.0f})")
+            show_fix(g)
+        ids = list(g["object_ids"])
+        more = f", and {len(ids) - 10} more" if len(ids) > 10 else ""
+        st.caption("Affected: " + ", ".join(ids[:10]) + more)
 
-with tab1:
-    raw = st.text_area("Paste a NetSuite sync error from Ramp")
-    if st.button("Diagnose", type="primary") and raw.strip():
-        one = triage(pd.DataFrame([{"object_id": "pasted", "amount": 0.0,
-                                    "raw_error": raw}]),
-                     catalog, classify=classify).iloc[0]
-        is_ai = one["method"] == "ai" and isinstance(one.get("cause"), str)
-        fix_card(one, ai_reasons=[one["note"]] if is_ai else None)
 
-with tab2:
-    up = st.file_uploader("Upload failed syncs (CSV)", type="csv")
-    if st.button("Load Northwind sample data", key="sample_batch"):
-        st.session_state["failures"] = read_csv("data/sample_failures.csv")
-    if up is not None:
-        st.session_state["failures"] = read_csv(up)
-    if "failures" in st.session_state:
-        df = st.session_state["failures"]
+def load_sample():
+    st.session_state["batch"] = (read_csv(SAMPLE_PATH), "the Northwind Labs sample")
+
+
+def load_upload():
+    f = st.session_state.get("upload")
+    if f is not None:
+        st.session_state["batch"] = (read_csv(f), f.name)
+
+
+def fill_example():
+    choice = st.session_state.get("example")
+    if choice:
+        st.session_state["raw"] = EXAMPLES[choice]
+
+
+# ---------- Page ----------
+
+tab_batch, tab_pre, tab_one = st.tabs(["Batch triage", "Pre-flight", "Diagnose one error"],
+                                      key="view", bind="query-params")
+
+with tab_batch:
+    if "batch" not in st.session_state:
+        # Clean start: one sentence and one obvious first step.
+        st.write("Upload a CSV of failed syncs, or try the sample: Northwind Labs, a fictional "
+                 "company with 60 failed syncs at month-end.")
+        st.button("Try the Northwind sample", type="primary", on_click=load_sample)
+        st.file_uploader("Or upload your own CSV (needs object_id, amount, and raw_error)",
+                         type="csv", key="upload", on_change=load_upload)
+    else:
+        df, source = st.session_state["batch"]
         missing = REQUIRED - set(df.columns)
         if missing:
             st.error(f"Your CSV is missing these columns: {', '.join(sorted(missing))}")
@@ -137,16 +225,47 @@ with tab2:
             df, ignored = keep_expected(df)
             if ignored:
                 st.info(f"Ignored columns Sync Doctor doesn't use: {', '.join(ignored)}")
-            show_groups(root_causes(triage(df, catalog, classify=classify)))
+            groups = root_causes(triage(df, catalog, classify=classify))
+            total, top = int(groups["failures"].sum()), groups.iloc[0]
+            st.subheader(f"{total} failed syncs come down to {len(groups)} fixes.")
+            line = f"From {source}. ${groups['dollars'].sum():,.0f} of spend is blocked."
+            if top["catalog_id"] != "UNRECOGNIZED" and not top["suggested"] and len(groups) > 1:
+                line += (f" Fix #1 alone clears {int(top['failures'])} of them "
+                         f"({round(100 * top['failures'] / total)}%).")
+            st.write(line)
+            show_groups(groups, key="batch_table")
+            with st.expander(f"Without Sync Doctor: {len(df)} separate errors, one at a time"):
+                st.dataframe(df[["object_id", "object_type", "vendor", "amount", "raw_error"]],
+                             hide_index=True, width="stretch")
+        st.button("Start over", on_click=lambda: st.session_state.pop("batch", None))
 
-with tab3:
-    st.write("Checks next month's spend against your NetSuite setup before you sync.")
-    if st.button("Load Northwind sample data", key="sample_pre"):
-        st.session_state["pre"] = load_northwind()
-    if "pre" in st.session_state:
-        issues = preflight(**st.session_state["pre"], catalog=catalog)
+with tab_pre:
+    if not st.session_state.get("pre"):
+        st.write("Pre-flight checks next month's spend against the NetSuite setup and finds what "
+                 "will fail before anything syncs.")
+        st.button("Check Northwind's December spend", type="primary",
+                  on_click=lambda: st.session_state.update(pre=True))
+    else:
+        northwind = load_northwind()
+        issues = preflight(**northwind, catalog=catalog)
         if issues.empty:
             st.success("No problems found. Safe to sync.")
         else:
-            show_groups(root_causes(issues), label="Predicted failures",
-                        dollars_label="Dollars at risk")
+            groups = root_causes(issues)
+            n, checked = int(groups["failures"].sum()), len(northwind["spend"])
+            st.subheader(f"{n} of {checked} transactions will fail when they sync.")
+            st.write(f"${groups['dollars'].sum():,.0f} at risk. Fix these {len(groups)} problems "
+                     "first and the sync goes through.")
+            show_groups(groups, key="pre_table", preflight_mode=True)
+        st.button("Start over", key="pre_reset",
+                  on_click=lambda: st.session_state.update(pre=False))
+
+with tab_one:
+    st.pills("Try an example", list(EXAMPLES), key="example", on_change=fill_example)
+    raw = st.text_area("Or paste a NetSuite sync error from Ramp", key="raw")
+    if st.button("Diagnose", type="primary") and raw.strip():
+        one = triage(pd.DataFrame([{"object_id": "pasted", "amount": 0.0,
+                                    "raw_error": raw}]),
+                     catalog, classify=classify).iloc[0]
+        is_ai = one["method"] == "ai" and isinstance(one.get("cause"), str)
+        fix_card(one, ai_reasons=[one["note"]] if is_ai else None)

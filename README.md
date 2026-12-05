@@ -12,7 +12,7 @@ Ramp syncs card spend, bills, and reimbursements into NetSuite. When a sync fail
 - **Root-cause grouping:** a batch of failures becomes a ranked list of fixes, ordered by failures cleared, then dollars.
 - **Pre-flight:** checks next month's spend against the NetSuite setup and predicts failures before a sync runs.
 
-The demo customer is Northwind Labs, a fictional company on NetSuite OneWorld with US, UK, and Canada subsidiaries. Each tab has a "Load Northwind sample data" button.
+The demo customer is Northwind Labs, a fictional company on NetSuite OneWorld with US, UK, and Canada subsidiaries. Batch triage has a "Try the Northwind sample" button, or you can upload your own CSV. Pre-flight has a "Check Northwind's December spend" button. Diagnose one error has example errors to try.
 
 ## How it works
 - **Catalog** ([data/catalog.csv](data/catalog.csv)): 24 known errors across 8 categories. Each has a regex, an owner, a cause, fix steps, and a Ramp help link. Every other part reads from it.
