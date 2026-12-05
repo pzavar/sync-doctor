@@ -3,10 +3,10 @@
 [theme]
 base = "light"
 primaryColor = "#5B4BEA"
-backgroundColor = "#FFFFFF"
-secondaryBackgroundColor = "#F4F5F8"
+backgroundColor = "#F6F7F8"
+secondaryBackgroundColor = "#ECEEF1"
 textColor = "#14152B"
-borderColor = "#E2E5F0"
+borderColor = "#DFE2E8"
 linkColor = "#5B4BEA"
 baseRadius = "10px"
 buttonRadius = "10px"
