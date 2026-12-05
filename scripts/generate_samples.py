@@ -30,7 +30,9 @@ TEMPLATES = [
         {"vendor": "Gusto"}),
     (5, "Unauthorized user", {}),
     (2, "Invalid Reference Id | Invalid Reference Id : Accounts element id [6120].", {}),
-    (2, "Please enter value(s) for: Primary Subsidiary", {"vendor": "Uline"}),
+    (2, "we weren't able to process your sync due to this error. there is already a "
+        "vendor using that entity name. all vendors must have a unique entity name.",
+        {"vendor": "Uline"}),
 ]
 
 rows, n = [], 1

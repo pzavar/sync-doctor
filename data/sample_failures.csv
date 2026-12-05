@@ -18,7 +18,7 @@ RMP-0015,bill payment,2458.73,Delta,Northwind UK,2026-11-11,Could not determine 
 RMP-0006,reimbursement,2529.73,Delta,Northwind UK,2026-11-04,Could not determine the correct NetSuite Subsidiary for this bill. Ensure this entity is associated with a NetSuite subsidiary within your Ramp Accounting Settings.
 RMP-0023,bill payment,3459.31,Zoom,Northwind UK,2026-11-09,Could not determine the correct NetSuite Subsidiary for this bill. Ensure this entity is associated with a NetSuite subsidiary within your Ramp Accounting Settings.
 RMP-0005,reimbursement,7292.5,AWS,Northwind UK,2026-11-14,Could not determine the correct NetSuite Subsidiary for this bill. Ensure this entity is associated with a NetSuite subsidiary within your Ramp Accounting Settings.
-RMP-0059,card transaction,696.42,Uline,Northwind Canada,2026-11-09,Please enter value(s) for: Primary Subsidiary
+RMP-0059,card transaction,696.42,Uline,Northwind Canada,2026-11-09,we weren't able to process your sync due to this error. there is already a vendor using that entity name. all vendors must have a unique entity name.
 RMP-0049,bill payment,2595.83,Gusto,Northwind US,2026-11-07,"We weren't able to sync across the following transaction, as it appears the account (1482) you chose is not a valid selection in NetSuite."
 RMP-0027,bill,4588.83,Figma,Northwind Canada,2026-10-30,The accounting period is closed in your accounting provider. Please open the period or change the accounting date to fall within an open period.
 RMP-0058,bill payment,2872.95,Figma,Northwind US,2026-11-15,Invalid Reference Id | Invalid Reference Id : Accounts element id [6120].
@@ -34,7 +34,7 @@ RMP-0051,card transaction,6741.86,Gusto,Northwind US,2026-11-19,"We weren't able
 RMP-0056,reimbursement,8414.97,Delta,Northwind Canada,2026-11-11,Unauthorized user
 RMP-0022,bill,5661.92,Notion,Northwind UK,2026-11-03,Could not determine the correct NetSuite Subsidiary for this bill. Ensure this entity is associated with a NetSuite subsidiary within your Ramp Accounting Settings.
 RMP-0014,bill,4825.89,Delta,Northwind UK,2026-11-15,Could not determine the correct NetSuite Subsidiary for this bill. Ensure this entity is associated with a NetSuite subsidiary within your Ramp Accounting Settings.
-RMP-0060,bill,8402.0,Uline,Northwind US,2026-11-12,Please enter value(s) for: Primary Subsidiary
+RMP-0060,bill,8402.0,Uline,Northwind US,2026-11-12,we weren't able to process your sync due to this error. there is already a vendor using that entity name. all vendors must have a unique entity name.
 RMP-0018,bill payment,7966.76,Zoom,Northwind UK,2026-11-09,Could not determine the correct NetSuite Subsidiary for this bill. Ensure this entity is associated with a NetSuite subsidiary within your Ramp Accounting Settings.
 RMP-0010,reimbursement,5213.08,Figma,Northwind UK,2026-11-08,Could not determine the correct NetSuite Subsidiary for this bill. Ensure this entity is associated with a NetSuite subsidiary within your Ramp Accounting Settings.
 RMP-0047,bill,3681.47,Gusto,Northwind US,2026-11-13,"We weren't able to sync across the following transaction, as it appears the account (1482) you chose is not a valid selection in NetSuite."

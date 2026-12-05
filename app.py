@@ -6,6 +6,7 @@ from engine.matcher import triage
 from engine.ai_fallback import make_classifier
 from engine.grouping import root_causes
 from engine.preflight import load_northwind, preflight
+from engine.cards import card_text
 
 st.set_page_config(page_title="Sync Doctor", page_icon="🩺", layout="wide")
 st.title("Sync Doctor")
@@ -93,9 +94,9 @@ def fix_card(row, ai_reasons=None):
                 st.caption(f"AI's reason: {reason}")
         color = OWNER_COLORS.get(row["owner"], "gray")
         st.markdown(f"{row['category']} · Owner: :{color}[**{row['owner']}**]")
-        st.write(row["cause"])
-        steps = [s.strip() for s in row["fix_steps"].split("|") if s.strip()]
-        st.markdown("\n".join(f"{i}. {s}" for i, s in enumerate(steps, 1)))
+        cause, *body = card_text(row)
+        st.write(cause)
+        st.markdown("\n".join(body))
         st.link_button("Open Ramp's help article", row["ramp_url"])
 
 

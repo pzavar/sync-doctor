@@ -62,4 +62,4 @@ Optional, to turn the AI on: create `.streamlit/secrets.toml` containing `ANTHRO
 Run the tests with `python -m pytest -v`. Re-run the AI validation with `python -m scripts.validate_ai`, which makes 12 API calls.
 
 ## Disclaimer
-Independent project. Not affiliated with Ramp or Oracle NetSuite. All data is synthetic. Fix steps are written in my own words and link to Ramp's official help articles.
+Independent project. Not affiliated with Ramp or Oracle NetSuite. All data is synthetic. Causes and fix steps are written for this tool, not copied from Ramp. Every card links to Ramp's official help article.
