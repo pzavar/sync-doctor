@@ -8,7 +8,7 @@ from engine.grouping import root_causes
 from engine.preflight import load_northwind, preflight
 from engine.cards import card_text
 
-st.set_page_config(page_title="Sync Doctor", page_icon="🩺", layout="centered")
+st.set_page_config(page_title="Sync Doctor for Ramp + NetSuite", page_icon="🩺", layout="centered")
 
 AI_LIMIT = 25  # AI calls per visitor session
 REQUIRED = {"object_id", "amount", "raw_error"}
@@ -45,9 +45,10 @@ EXAMPLES = {
 UNKNOWN_MSG = ("Sync Doctor doesn't recognize this error. No rule matches it, and it won't "
                "guess. Contact Ramp support with the raw error.")
 
-st.title("Sync Doctor")
-st.markdown("Turns a batch of failed Ramp to NetSuite syncs into a short list of fixes, "
-            "ranked by how many failures each one clears, with the person who owns each fix.")
+st.title("Sync Doctor :gray[for Ramp]")
+st.markdown("For Ramp customers who sync to NetSuite. Sync Doctor turns a batch of failed "
+            "Ramp syncs into a short list of fixes, ranked by how many failures each one "
+            "clears, with the person who owns each fix.")
 st.caption("Independent project, not affiliated with Ramp. Sample data is synthetic.")
 
 
@@ -227,8 +228,8 @@ tab_batch, tab_pre, tab_one = st.tabs(["Batch triage", "Pre-flight", "Diagnose o
 with tab_batch:
     if "batch" not in st.session_state:
         # Clean start: one sentence and one obvious first step.
-        st.write("Upload a CSV of failed syncs, or try the sample: Northwind Labs, a fictional "
-                 "company with 60 failed syncs at month-end.")
+        st.write("Upload a CSV of failed Ramp syncs, or try the sample: Northwind Labs, a "
+                 "fictional Ramp customer with 60 failed NetSuite syncs at month-end.")
         st.button("Try the Northwind sample", type="primary", on_click=load_sample)
         st.file_uploader("Or upload your own CSV (needs object_id, amount, and raw_error)",
                          type="csv", key="upload", on_change=load_upload)
@@ -257,8 +258,8 @@ with tab_batch:
 
 with tab_pre:
     if not st.session_state.get("pre"):
-        st.write("Pre-flight checks next month's spend against the NetSuite setup and finds what "
-                 "will fail before anything syncs.")
+        st.write("Pre-flight checks next month's Ramp spend against the NetSuite setup and "
+                 "finds what will fail before anything syncs from Ramp.")
         st.button("Check Northwind's December spend", type="primary",
                   on_click=lambda: st.session_state.update(pre=True))
     else:
