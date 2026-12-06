@@ -17,17 +17,33 @@ SAMPLE_PATH = "data/sample_failures.csv"
 OWNER_COLORS = {"Ramp admin": "violet", "NetSuite admin": "orange",
                 "AP team": "green", "Controller": "blue"}
 
-# Errors to try in "Diagnose one error". Rule texts are catalog examples;
-# the AI ones come from docs/ai_validation.md.
+# Errors to try in "Diagnose one error". Rule texts are catalog examples, so they match
+# exactly. The AI ones are reworded errors from docs/ai_validation.md, where the AI picked
+# the right row. The last one is in no catalog row, to show that Sync Doctor won't guess.
 EXAMPLES = {
     "Subsidiary not mapped": "Could not determine the correct NetSuite Subsidiary for this bill. "
                              "Ensure this entity is associated with a NetSuite subsidiary within "
                              "your Ramp Accounting Settings.",
+    "Closed accounting period": "This accounting period is closed in NetSuite. Update the dates "
+                                "or open this accounting period and try syncing again.",
     "Required field missing": "Please enter value(s) for: Department",
-    "Reworded error (AI suggests)": "Vendor could not be created in NetSuite because another "
-                                    "vendor record already has this name.",
-    "Unknown error": "Discount item was not found",
+    "Inactive vendor": "We weren't able to sync across the following transaction, as it appears "
+                       "the account (1482) you chose is not a valid selection in NetSuite.",
+    "Account not in subsidiary": "Invalid account reference key 6310 for subsidiary NW CA",
+    "Unauthorized user": "Unauthorized user",
+    "PO already fully billed": "This bill is matched to purchase order lines that have already "
+                               "been fully billed: PO-2231 line 2",
+    "Bill already paid": "Your bill payment couldn't be synced because the bill is already "
+                         "marked as paid in NetSuite",
+    "Reworded: duplicate vendor (AI)": "Vendor could not be created in NetSuite because another "
+                                       "vendor record already has this name.",
+    "Reworded: missing attachment (AI)": "NetSuite rejected the Vendor Bill: an invoice "
+                                         "attachment is required before this bill can be saved.",
+    "Not in the catalog": "Discount item was not found",
 }
+# Shown when neither a rule nor the AI recognizes an error. Saying so beats guessing.
+UNKNOWN_MSG = ("Sync Doctor doesn't recognize this error. No rule matches it, and it won't "
+               "guess. Contact Ramp support with the raw error.")
 
 st.title("Sync Doctor")
 st.markdown("Turns a batch of failed Ramp to NetSuite syncs into a short list of fixes, "
@@ -123,7 +139,7 @@ def fix_card(row, ai_reasons=None):
     """One diagnosis. ai_reasons is set only for AI matches, which are suggestions, not answers."""
     with st.container(border=True):
         if not isinstance(row.get("cause"), str):
-            st.warning("Not sure what this is. Contact Ramp support with the raw error.")
+            st.warning(UNKNOWN_MSG)
             return
         if ai_reasons is not None:
             show_ai_note(ai_reasons)
@@ -174,7 +190,7 @@ def show_groups(groups, key, preflight_mode=False):
             title = f"{g['category']}: {g['label']}" if g["label"] else g["category"]
         st.markdown(f"#### {title}")
         if unknown:
-            st.warning("Not sure what this is. Contact Ramp support with the raw error.")
+            st.warning(UNKNOWN_MSG)
         else:
             if g["suggested"]:
                 show_ai_note(g["notes"])
