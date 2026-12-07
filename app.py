@@ -18,8 +18,8 @@ OWNER_COLORS = {"Ramp admin": "violet", "NetSuite admin": "orange",
                 "AP team": "green", "Controller": "blue"}
 
 # Errors to try in "Diagnose one error". Rule texts are catalog examples, so they match
-# exactly. The AI ones are reworded errors from docs/ai_validation.md, where the AI picked
-# the right row. The last one is in no catalog row, to show that Sync Doctor won't guess.
+# exactly. AI_EXAMPLES are reworded errors from docs/ai_validation.md, where the AI picked
+# the right row; they're offered only when the AI is on, so every example gives an answer.
 EXAMPLES = {
     "Subsidiary not mapped": "Could not determine the correct NetSuite Subsidiary for this bill. "
                              "Ensure this entity is associated with a NetSuite subsidiary within "
@@ -35,11 +35,12 @@ EXAMPLES = {
                                "been fully billed: PO-2231 line 2",
     "Bill already paid": "Your bill payment couldn't be synced because the bill is already "
                          "marked as paid in NetSuite",
+}
+AI_EXAMPLES = {
     "Reworded: duplicate vendor (AI)": "Vendor could not be created in NetSuite because another "
                                        "vendor record already has this name.",
     "Reworded: missing attachment (AI)": "NetSuite rejected the Vendor Bill: an invoice "
                                          "attachment is required before this bill can be saved.",
-    "Not in the catalog": "Discount item was not found",
 }
 # Shown when neither a rule nor the AI recognizes an error. Saying so beats guessing.
 UNKNOWN_MSG = ("Sync Doctor doesn't recognize this error. No rule matches it, and it won't "
@@ -95,6 +96,7 @@ def capped_classify(raw_error: str):
 
 
 classify = capped_classify if ai_enabled() else None
+examples = EXAMPLES | AI_EXAMPLES if classify else EXAMPLES
 
 
 def read_csv(source) -> pd.DataFrame:
@@ -230,7 +232,7 @@ def load_upload():
 def fill_example():
     choice = st.session_state.get("example")
     if choice:
-        st.session_state["raw"] = EXAMPLES[choice]
+        st.session_state["raw"] = examples[choice]
 
 
 # ---------- Page ----------
@@ -291,7 +293,7 @@ with tab_pre:
                   on_click=lambda: st.session_state.update(pre=False))
 
 with tab_one:
-    st.pills("Try an example", list(EXAMPLES), key="example", on_change=fill_example)
+    st.pills("Try an example", list(examples), key="example", on_change=fill_example)
     raw = st.text_area("Or paste a NetSuite sync error from Ramp", key="raw")
     if st.button("Diagnose", type="primary") and raw.strip():
         one = triage(pd.DataFrame([{"object_id": "pasted", "amount": 0.0,

@@ -33,3 +33,25 @@ EXTRA_CASES = [
 def test_extra_messages_match_their_row(raw_error, expected):
     m = match_rule(raw_error, CAT)
     assert m is not None and m.catalog_id == expected
+
+
+def _app_dict(name):
+    """Read a dict literal from app.py without running the Streamlit app."""
+    import ast
+    from pathlib import Path
+    tree = ast.parse(Path(__file__).parents[1].joinpath("app.py").read_text())
+    node = next(n for n in tree.body if isinstance(n, ast.Assign)
+                and getattr(n.targets[0], "id", None) == name)
+    return ast.literal_eval(node.value)
+
+
+@pytest.mark.parametrize("label,text", _app_dict("EXAMPLES").items())
+def test_diagnose_examples_match_a_rule(label, text):
+    # Every example offered without the AI must get an answer from the rules.
+    assert match_rule(text, CAT) is not None, f"'{label}' matches no rule"
+
+
+@pytest.mark.parametrize("label,text", _app_dict("AI_EXAMPLES").items())
+def test_ai_examples_need_the_ai(label, text):
+    # The AI examples exist to show a reworded error, so no rule should catch them.
+    assert match_rule(text, CAT) is None, f"'{label}' is matched by a rule"
