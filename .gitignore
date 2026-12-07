@@ -4,3 +4,8 @@ __pycache__/
 .streamlit/secrets.toml
 .env
 .DS_Store
+
+# Personal demo notes and working files, kept local only
+docs/demo.md
+data/test_inputs.csv
+catalog_worksheet.md

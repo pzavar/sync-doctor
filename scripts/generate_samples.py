@@ -26,7 +26,7 @@ TEMPLATES = [
          # Ramp shows this NetSuite message for card transactions and reimbursements.
          {"date": "2026-10-30", "object_type": ["card transaction", "reimbursement"]}),
     (8, "Please enter value(s) for: Location", {}),
-    # 1482 is Gusto's NetSuite internal ID, the same one pre-flight uses in Step 7.
+    # 1482 is Gusto's NetSuite internal ID, the same one pre-flight flags as inactive.
     (6, "We weren't able to sync across the following transaction, as it appears "
         "the account (1482) you chose is not a valid selection in NetSuite.",
         {"vendor": "Gusto"}),

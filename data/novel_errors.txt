@@ -1,4 +1,4 @@
-# Errors deliberately left OUT of catalog.csv, used in Step 5 to test the AI fallback.
+# Errors deliberately left OUT of catalog.csv, copied into scripts/validate_ai.py to test the AI fallback.
 # One error per line. Lines starting with # are comments. Text is verbatim from the source article.
 
 # https://support.ramp.com/netsuite-sync-error-discount-item-was-not-found
