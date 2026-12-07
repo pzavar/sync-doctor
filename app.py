@@ -301,3 +301,15 @@ with tab_one:
                      catalog, classify=classify).iloc[0]
         is_ai = one["method"] == "ai" and isinstance(one.get("cause"), str)
         fix_card(one, ai_reasons=[one["note"]] if is_ai else None)
+
+# ---------- Footer ----------
+
+st.divider()
+st.caption("**Built by Parham Hajzavar** · "
+           "[Source on GitHub](https://github.com/pzavar/sync-doctor)")
+st.caption("Independent project, not affiliated with or endorsed by Ramp or Oracle NetSuite. "
+           "Ramp and NetSuite are trademarks of their owners.")
+st.caption("**Your data:** uploaded CSVs are processed in memory for your session and not saved. "
+           "Errors that no rule matches are sent to Anthropic's API for a suggestion. "
+           "Don't upload real customer data.")
+st.caption("Provided as is, for demonstration only. Not accounting advice.")
