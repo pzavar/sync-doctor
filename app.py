@@ -168,27 +168,40 @@ def fix_table(groups):
 
 
 def show_groups(groups, key, preflight_mode=False):
-    """The ranked fix table, then the steps for whichever fix is selected (fix #1 by default)."""
+    """The ranked fix table, then the steps for every fix, or only for the rows the user selects."""
     word = "Would fail" if preflight_mode else "Failures"
+    table = fix_table(groups)
     event = st.dataframe(
-        fix_table(groups), hide_index=True, width="stretch", key=key,
-        on_select="rerun", selection_mode="single-row",
+        table, hide_index=True, width="stretch", key=key,
+        on_select="rerun", selection_mode="multi-row",
         column_config={
             "#": st.column_config.TextColumn(width=36),
             "Detail": st.column_config.TextColumn(width=150),
             "Failures": st.column_config.NumberColumn(word, width=80),
             "Dollars": st.column_config.NumberColumn(format="localized", width=90),
         })
-    picked = event.selection.rows[0] if event.selection.rows else 0
-    g = groups.iloc[picked]
-    if not event.selection.rows:
-        st.caption("Showing fix #1. Select another row to see its steps.")
+    picked = sorted(event.selection.rows)
+    if picked:
+        n = len(picked)
+        st.caption(f"Showing the {n} selected fix{'es' if n > 1 else ''}. "
+                   "Clear the checkboxes to see every fix.")
+    else:
+        picked = list(range(len(groups)))
+        st.caption("Steps for every fix, in ranked order. Check rows in the table to show only those.")
+    for i in picked:
+        fix_detail(groups.iloc[i], table["#"].iloc[i], preflight_mode)
+
+
+def fix_detail(g, mark, preflight_mode):
+    """One fix: owner, count, cause, steps, help link, and the affected IDs."""
     unknown = g["catalog_id"] == "UNRECOGNIZED"
     with st.container(border=True):
         if unknown:
             title = "Not recognized"
         else:
             title = f"{g['category']}: {g['label']}" if g["label"] else g["category"]
+            if mark.isdigit():
+                title = f"{mark}. {title}"
         st.markdown(f"#### {title}")
         if unknown:
             st.warning(UNKNOWN_MSG)
