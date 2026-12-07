@@ -2,6 +2,8 @@
 
 Triage Ramp to NetSuite sync errors in seconds.
 
+**[Try the live app](https://ramp-sync-doctor.streamlit.app/)**
+
 ## The problem
 Ramp syncs card spend, bills, and reimbursements into NetSuite. When a sync fails, NetSuite sends back a raw error, and Ramp shows it one transaction at a time. Ramp's help center explains dozens of these errors, each in its own article. So a controller with 40 failed syncs two days before month-end has to work out which article fits each error and who on the team can fix it. Often many of those failures share one setup problem, but nothing shows that. Accounting sync issues also come up often in Ramp's G2 reviews.
 
